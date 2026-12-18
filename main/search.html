@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a29">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<style>
+  :root {
+    --bg: #1e1a29;
+    --surface: #252036;
+    --border: rgba(197, 179, 255, 0.14);
+    --accent: #c5b3ff;
+    --text: #f1edff;
+    --gap: 1vw;
+    --nav-height: 64px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    outline: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  img, a, button, svg, video {
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-corner,
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+    -webkit-appearance: none;
+  }
+
+  .app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    animation: appIn 0.5s var(--ease) both;
+  }
+
+  .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    overflow: hidden;
+    padding: calc(var(--safe-top) + var(--gap)) var(--gap) var(--gap);
+  }
+
+  .searchbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 6px 0 20px;
+    background: var(--surface);
+    border-radius: 999px;
+  }
+
+  .searchbar input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    caret-color: var(--accent);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .searchbar input::placeholder {
+    color: rgba(197, 179, 255, 0.55);
+    opacity: 1;
+  }
+
+  .go {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: transform 0.2s var(--ease);
+  }
+
+  .go:active { transform: scale(0.92); }
+
+  .go .icon { background-color: var(--surface); }
+
+  .results {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--surface);
+    border-radius: 10px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgba(241, 237, 255, 0.6);
+  }
+
+  .results p { max-width: 260px; }
+
+  .nav {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    height: calc(var(--nav-height) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 36px;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .nav-item:active { transform: scale(0.9); }
+
+  .nav-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0;
+    visibility: hidden;
+    transform: scaleX(0.5);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .nav-item.active::before {
+    opacity: 1;
+    visibility: visible;
+    transform: scaleX(1);
+    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), visibility 0s;
+  }
+
+  .icon {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    background-color: var(--accent);
+    -webkit-mask-image: var(--icon);
+    mask-image: var(--icon);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    pointer-events: none;
+    transition: background-color 0.25s var(--ease);
+  }
+
+  .nav-item.active .icon {
+    background-color: var(--surface);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgba(18, 14, 26, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    visibility: hidden;
+    touch-action: none;
+    transition: opacity 0.35s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .overlay.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s var(--ease), visibility 0s;
+  }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 11;
+    padding: 0 var(--safe-right) calc(var(--safe-bottom) + 12px) var(--safe-left);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 10px 10px 0 0;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform 0.4s var(--ease), visibility 0s linear 0.4s;
+  }
+
+  .sheet.open {
+    visibility: visible;
+    transform: translateY(0);
+    transition: transform 0.4s var(--ease), visibility 0s;
+  }
+
+  .grabber {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 28px;
+  }
+
+  .grabber span {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(197, 179, 255, 0.35);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 4px;
+  }
+
+  .option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    height: 54px;
+    padding: 0 28px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    transition: color 0.15s var(--ease);
+  }
+
+  .option::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 1%;
+    width: 98%;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+
+  .option .icon,
+  .option .label {
+    position: relative;
+  }
+
+  .option .icon {
+    transition: background-color 0.15s var(--ease);
+  }
+
+  .option:active::before { opacity: 1; }
+  .option:active { color: var(--surface); }
+  .option:active .icon { background-color: var(--surface); }
+
+  .dim {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    background: rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease), visibility 0s linear 0.3s;
+  }
+
+  .dim.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s var(--ease), visibility 0s;
+  }
+
+  .kb {
+    position: fixed;
+    z-index: 9;
+    left: calc(var(--safe-left) + var(--gap));
+    width: calc(100% - var(--safe-left) - var(--safe-right) - var(--gap) * 2);
+    bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--gap));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: transform 0.35s var(--ease), opacity 0.25s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .kb.open {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    transition: transform 0.35s var(--ease), opacity 0.25s var(--ease), visibility 0s;
+  }
+
+  .kb-row {
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 6px;
+  }
+
+  .tile {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 500;
+    text-transform: uppercase;
+    transition: background-color 0.12s var(--ease), color 0.12s var(--ease), transform 0.12s var(--ease);
+  }
+
+  .tile:active {
+    background: var(--accent);
+    color: var(--surface);
+    transform: scale(0.94);
+  }
+
+  .tile.offset { grid-column: 2 / span 2; }
+  .tile.wide { grid-column: span 6; }
+  .tile.space { grid-column: 1 / -1; }
+
+  .tile .icon { transition: background-color 0.12s var(--ease); }
+  .tile:active .icon { background-color: var(--surface); }
+
+  @keyframes appIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1), (min-width: 600px) {
+    html, body { background: #000; }
+    .app, .overlay, .sheet, .dim, .kb { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <main class="content" id="content">
+    <div class="searchbar">
+      <input id="search-input" type="text" placeholder="Search..." readonly inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search">
+      <button class="go" id="search-go" aria-label="Search"><span class="icon" style="--icon:url('../assets/media/icons/search.png')"></span></button>
+    </div>
+    <section class="results" id="results">
+      <p>Enter keywords and what you're looking for will show here</p>
+    </section>
+  </main>
+
+  <nav class="nav" id="nav">
+    <a class="nav-item" href="index.html" aria-label="Home"><span class="icon" style="--icon:url('../assets/media/icons/home.png')"></span></a>
+    <a class="nav-item active" href="search.html" aria-label="Search"><span class="icon" style="--icon:url('../assets/media/icons/search.png')"></span></a>
+    <button class="nav-item" data-sheet="shop" aria-label="Store"><span class="icon" style="--icon:url('../assets/media/icons/store.png')"></span></button>
+    <button class="nav-item" data-sheet="info" aria-label="Information"><span class="icon" style="--icon:url('../assets/media/icons/information.png')"></span></button>
+    <button class="nav-item" data-sheet="menu" aria-label="Menu"><span class="icon" style="--icon:url('../assets/media/icons/menu.png')"></span></button>
+  </nav>
+
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="dim" id="dim"></div>
+
+<div class="kb" id="kb">
+    <div class="kb-row">
+      <button class="tile" data-key="1">1</button>
+      <button class="tile" data-key="2">2</button>
+      <button class="tile" data-key="3">3</button>
+      <button class="tile" data-key="4">4</button>
+      <button class="tile" data-key="5">5</button>
+      <button class="tile" data-key="6">6</button>
+      <button class="tile" data-key="7">7</button>
+      <button class="tile" data-key="8">8</button>
+      <button class="tile" data-key="9">9</button>
+      <button class="tile" data-key="0">0</button>
+    </div>
+    <div class="kb-row">
+      <button class="tile" data-key="q">q</button>
+      <button class="tile" data-key="w">w</button>
+      <button class="tile" data-key="e">e</button>
+      <button class="tile" data-key="r">r</button>
+      <button class="tile" data-key="t">t</button>
+      <button class="tile" data-key="y">y</button>
+      <button class="tile" data-key="u">u</button>
+      <button class="tile" data-key="i">i</button>
+      <button class="tile" data-key="o">o</button>
+      <button class="tile" data-key="p">p</button>
+    </div>
+    <div class="kb-row">
+      <button class="tile offset" data-key="a">a</button>
+      <button class="tile" data-key="s">s</button>
+      <button class="tile" data-key="d">d</button>
+      <button class="tile" data-key="f">f</button>
+      <button class="tile" data-key="g">g</button>
+      <button class="tile" data-key="h">h</button>
+      <button class="tile" data-key="j">j</button>
+      <button class="tile" data-key="k">k</button>
+      <button class="tile" data-key="l">l</button>
+    </div>
+    <div class="kb-row">
+      <button class="tile" data-key="z">z</button>
+      <button class="tile" data-key="x">x</button>
+      <button class="tile" data-key="c">c</button>
+      <button class="tile" data-key="v">v</button>
+      <button class="tile" data-key="b">b</button>
+      <button class="tile" data-key="n">n</button>
+      <button class="tile" data-key="m">m</button>
+      <button class="tile wide" data-delete="1" aria-label="Delete">DELETE</button>
+    </div>
+    <div class="kb-row">
+      <button class="tile space" data-key=" " aria-label="Space">space</button>
+    </div>
+</div>
+
+<div class="sheet" id="sheet-shop" role="dialog" aria-label="Shop">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="store/products.html"><span class="icon" style="--icon:url('../assets/media/icons/products.png')"></span><span class="label">Products</span></a>
+    <a class="option" href="store/products.html"><span class="icon" style="--icon:url('../assets/media/icons/services.png')"></span><span class="label">Services</span></a>
+    <a class="option" href="store/consumables.html"><span class="icon" style="--icon:url('../assets/media/icons/consumables.png')"></span><span class="label">Consumables</span></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-info" role="dialog" aria-label="Information">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="information/about.html"><span class="icon" style="--icon:url('../assets/media/icons/about.png')"></span><span class="label">About</span></a>
+    <a class="option" href="information/projects.html"><span class="icon" style="--icon:url('../assets/media/icons/projects.png')"></span><span class="label">Projects</span></a>
+    <a class="option" href="information/social.html"><span class="icon" style="--icon:url('../assets/media/icons/social.png')"></span><span class="label">Social Media</span></a>
+    <a class="option" href="information/contact.html"><span class="icon" style="--icon:url('../assets/media/icons/contact.png')"></span><span class="label">Contact Us</span></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-menu" role="dialog" aria-label="Menu">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="content/music.html"><span class="icon" style="--icon:url('../assets/media/icons/content.png')"></span><span class="label">Content</span></a>
+    <a class="option" href="download.html"><span class="icon" style="--icon:url('../assets/media/icons/download.png')"></span><span class="label">Download Our Application</span></a>
+    <a class="option" href="settings.html"><span class="icon" style="--icon:url('../assets/media/icons/settings.png')"></span><span class="label">Settings</span></a>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var items = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+    var content = document.getElementById('results');
+    var overlay = document.getElementById('overlay');
+    var grabbers = document.querySelectorAll('.grabber');
+    var input = document.getElementById('search-input');
+    var go = document.getElementById('search-go');
+    var kb = document.getElementById('kb');
+    var dim = document.getElementById('dim');
+    var bar = document.querySelector('.searchbar');
+    var kbOpen = false;
+    var current = document.querySelector('.nav-item.active');
+    var openSheet = null;
+
+    function setActive(el) {
+      items.forEach(function (i) { i.classList.toggle('active', i === el); });
+    }
+
+    function open(name, item) {
+      var sheet = document.getElementById('sheet-' + name);
+      if (!sheet) return;
+      openSheet = sheet;
+      setActive(item);
+      sheet.classList.add('open');
+      overlay.classList.add('show');
+    }
+
+    function close() {
+      if (openSheet) openSheet.classList.remove('open');
+      openSheet = null;
+      overlay.classList.remove('show');
+      setActive(current);
+    }
+
+    function openKb() {
+      kbOpen = true;
+      kb.classList.add('open');
+      dim.classList.add('show');
+    }
+
+    function closeKb() {
+      kbOpen = false;
+      kb.classList.remove('open');
+      dim.classList.remove('show');
+    }
+
+    function submit() {
+      var query = input.value.trim();
+      input.blur();
+      closeKb();
+      return query;
+    }
+
+    items.forEach(function (item) {
+      item.addEventListener('click', function (e) {
+        var name = item.getAttribute('data-sheet');
+        if (name) {
+          open(name, item);
+          return;
+        }
+        if (item === current) {
+          e.preventDefault();
+          content.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+
+    go.addEventListener('click', submit);
+
+    input.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    input.addEventListener('focus', function () { input.blur(); openKb(); });
+    input.addEventListener('click', openKb);
+
+    kb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    Array.prototype.forEach.call(kb.querySelectorAll('.tile'), function (tile) {
+      tile.addEventListener('click', function () {
+        if (tile.hasAttribute('data-delete')) {
+          input.value = input.value.slice(0, -1);
+        } else {
+          input.value += tile.getAttribute('data-key');
+        }
+        input.scrollLeft = input.scrollWidth;
+      });
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (!kbOpen) return;
+      if (kb.contains(e.target) || bar.contains(e.target)) return;
+      closeKb();
+    });
+
+    Array.prototype.forEach.call(grabbers, function (g) {
+      g.addEventListener('click', close);
+    });
+    overlay.addEventListener('click', close);
+
+    window.addEventListener('pageshow', function () { close(); closeKb(); });
+
+    document.addEventListener('touchstart', function () {}, { passive: true });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) {
+      document.addEventListener(e, function (ev) { ev.preventDefault(); });
+    });
+    document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  })();
+</script>
+</body>
+</html>
