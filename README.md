@@ -1,2 +1,2 @@
-# Website
-Temporary official website for Noir Initiative.
+### Notice
+This is a temporary website for Noir Initiative.
