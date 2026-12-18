@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a29">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<style>
+  :root {
+    --bg: #1e1a29;
+    --surface: #252036;
+    --accent: #c5b3ff;
+    --text: #f1edff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    outline: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  a, button {
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+
+  button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-corner,
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+    -webkit-appearance: none;
+  }
+
+  .app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--safe-top) calc(var(--safe-right) + 24px) var(--safe-bottom) calc(var(--safe-left) + 24px);
+    text-align: center;
+    animation: appIn 0.5s var(--ease) both;
+  }
+
+  .app h3 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .app p {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgba(241, 237, 255, 0.7);
+  }
+
+  .back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 32px;
+    margin-top: 24px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--surface);
+    font-size: 16px;
+    font-weight: 600;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .back:active { transform: scale(0.95); }
+
+  @keyframes appIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1), (min-width: 600px) {
+    html, body { background: #000; }
+    .app { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <h3>Under Construction</h3>
+  <p>Please come back soon</p>
+  <button class="back" id="back">Go Back</button>
+</div>
+
+<script>
+  (function () {
+    document.getElementById('back').addEventListener('click', function () {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = '../home.html';
+      }
+    });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) {
+      document.addEventListener(e, function (ev) { ev.preventDefault(); });
+    });
+    document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  })();
+</script>
+</body>
+</html>
