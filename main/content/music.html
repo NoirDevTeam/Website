@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a29">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<style>
+  :root {
+    --bg: #1e1a29;
+    --surface: #252036;
+    --border: rgba(197, 179, 255, 0.14);
+    --accent: #c5b3ff;
+    --text: #f1edff;
+    --gap: 1vw;
+    --nav-height: 64px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    outline: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  img, a, button, svg, video {
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-corner,
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+    -webkit-appearance: none;
+  }
+
+  .app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    animation: appIn 0.5s var(--ease) both;
+  }
+
+  .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    padding: calc(var(--safe-top) + var(--gap)) var(--gap) 0;
+  }
+
+  .tabs {
+    display: flex;
+    --nudge: 1px;
+    align-items: stretch;
+    height: 52px;
+    padding: calc(6px - var(--nudge)) 6px calc(6px + var(--nudge));
+    background: var(--surface);
+    border-radius: 999px;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(241, 237, 255, 0.7);
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  .tracks {
+    margin-top: 20px;
+  }
+
+  .track {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 60px;
+    padding: 0 12px 0 20px;
+    margin-bottom: var(--gap);
+    background: var(--surface);
+    border-radius: 10px;
+  }
+
+  .track .label {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pillbtn {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: transform 0.2s var(--ease);
+  }
+
+  .pillbtn:active { transform: scale(0.9); }
+
+  .pillbtn .icon { background-color: var(--surface); }
+
+  .spacer {
+    height: 0;
+    transition: height 0.35s var(--ease);
+  }
+
+  .has-player .spacer { height: 76px; }
+
+  .player {
+    position: fixed;
+    z-index: 7;
+    left: calc(var(--safe-left) + var(--gap));
+    width: calc(100% - var(--safe-left) - var(--safe-right) - var(--gap) * 2);
+    bottom: calc(var(--nav-height) + var(--safe-bottom) + var(--gap));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 60px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: transform 0.35s var(--ease), opacity 0.25s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .player.open {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+    transition: transform 0.35s var(--ease), opacity 0.25s var(--ease), visibility 0s;
+  }
+
+  .player .controls {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slider {
+    --v: 1;
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    margin: 0 6px;
+    touch-action: none;
+  }
+
+  .slider .line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 999px;
+    background: rgba(197, 179, 255, 0.25);
+    overflow: hidden;
+  }
+
+  .slider .fill {
+    height: 100%;
+    width: calc(var(--v) * (100% - 26px) + 13px);
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .slider .thumb {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--v) * (100% - 26px));
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 4px solid var(--surface);
+  }
+
+  .pp .ic-play { display: none; }
+  .pp.paused .ic-play { display: block; }
+  .pp.paused .ic-pause { display: none; }
+
+  .copyright {
+    margin-top: auto;
+    padding: 20px 0 24px;
+    text-align: center;
+    font-size: 13px;
+    color: rgba(241, 237, 255, 0.5);
+  }
+
+  .content > * { flex-shrink: 0; }
+
+  .nav {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    height: calc(var(--nav-height) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 36px;
+    transition: transform 0.2s var(--ease);
+  }
+
+  .nav-item:active { transform: scale(0.9); }
+
+  .nav-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0;
+    visibility: hidden;
+    transform: scaleX(0.5);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .nav-item.active::before {
+    opacity: 1;
+    visibility: visible;
+    transform: scaleX(1);
+    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), visibility 0s;
+  }
+
+  .icon {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    background-color: var(--accent);
+    -webkit-mask-image: var(--icon);
+    mask-image: var(--icon);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    pointer-events: none;
+    transition: background-color 0.25s var(--ease);
+  }
+
+  .nav-item.active .icon {
+    background-color: var(--surface);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgba(18, 14, 26, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    visibility: hidden;
+    touch-action: none;
+    transition: opacity 0.35s var(--ease), visibility 0s linear 0.35s;
+  }
+
+  .overlay.show {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s var(--ease), visibility 0s;
+  }
+
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 11;
+    padding: 0 var(--safe-right) calc(var(--safe-bottom) + 12px) var(--safe-left);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 10px 10px 0 0;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform 0.4s var(--ease), visibility 0s linear 0.4s;
+  }
+
+  .sheet.open {
+    visibility: visible;
+    transform: translateY(0);
+    transition: transform 0.4s var(--ease), visibility 0s;
+  }
+
+  .grabber {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 28px;
+  }
+
+  .grabber span {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(197, 179, 255, 0.35);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 4px;
+  }
+
+  .option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    height: 54px;
+    padding: 0 28px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    transition: color 0.15s var(--ease);
+  }
+
+  .option::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 1%;
+    width: 98%;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+
+  .option .icon,
+  .option .label {
+    position: relative;
+  }
+
+  .option .icon {
+    transition: background-color 0.15s var(--ease);
+  }
+
+  .option:active::before { opacity: 1; }
+  .option:active { color: var(--surface); }
+  .option:active .icon { background-color: var(--surface); }
+
+  @keyframes appIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1), (min-width: 600px) {
+    html, body { background: #000; }
+    .app, .overlay, .sheet, .player { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <main class="content" id="content">
+
+    <nav class="tabs" aria-label="Content">
+      <span class="tab active">Music</span>
+      <a class="tab" href="wallpapers.html">Wallpapers</a>
+    </nav>
+
+    <div class="tracks" id="tracks">
+      <div class="track" data-audio="../../assets/media/audio/distance-between-us-noir-remix.mp3">
+        <span class="label">Distance Between Us (Noir Remix)</span>
+        <div class="actions">
+          <button class="pillbtn" data-action="play" aria-label="Play Distance Between Us (Noir Remix)"><span class="icon" style="--icon:url('../../assets/media/icons/play.png')"></span></button>
+          <button class="pillbtn" data-action="download" aria-label="Download Distance Between Us (Noir Remix)"><span class="icon" style="--icon:url('../../assets/media/icons/download.png')"></span></button>
+        </div>
+      </div>
+      <div class="track" data-audio="../../assets/media/audio/your-majesty.mp3">
+        <span class="label">Your Majesty</span>
+        <div class="actions">
+          <button class="pillbtn" data-action="play" aria-label="Play Your Majesty"><span class="icon" style="--icon:url('../../assets/media/icons/play.png')"></span></button>
+          <button class="pillbtn" data-action="download" aria-label="Download Your Majesty"><span class="icon" style="--icon:url('../../assets/media/icons/download.png')"></span></button>
+        </div>
+      </div>
+      <div class="track" data-audio="../../assets/media/audio/overstepped-the-boundaries.mp3">
+        <span class="label">Overstepped The Boundaries</span>
+        <div class="actions">
+          <button class="pillbtn" data-action="play" aria-label="Play Overstepped The Boundaries"><span class="icon" style="--icon:url('../../assets/media/icons/play.png')"></span></button>
+          <button class="pillbtn" data-action="download" aria-label="Download Overstepped The Boundaries"><span class="icon" style="--icon:url('../../assets/media/icons/download.png')"></span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <footer class="copyright">&copy; Noir Initiative 2026</footer>
+
+  </main>
+
+  <nav class="nav" id="nav">
+    <a class="nav-item" href="../index.html" aria-label="Home"><span class="icon" style="--icon:url('../../assets/media/icons/home.png')"></span></a>
+    <a class="nav-item" href="../search.html" aria-label="Search"><span class="icon" style="--icon:url('../../assets/media/icons/search.png')"></span></a>
+    <button class="nav-item" data-sheet="shop" aria-label="Store"><span class="icon" style="--icon:url('../../assets/media/icons/store.png')"></span></button>
+    <button class="nav-item" data-sheet="info" aria-label="Information"><span class="icon" style="--icon:url('../../assets/media/icons/information.png')"></span></button>
+    <button class="nav-item active" data-sheet="menu" aria-label="Menu"><span class="icon" style="--icon:url('../../assets/media/icons/menu.png')"></span></button>
+  </nav>
+
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="player" id="player" role="region" aria-label="Audio player">
+  <button class="pillbtn" aria-label="Volume"><span class="icon" style="--icon:url('../../assets/media/icons/volume.png')"></span></button>
+  <div class="slider" id="slider" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+    <div class="line"><div class="fill"></div></div>
+    <div class="thumb"></div>
+  </div>
+  <div class="controls">
+    <button class="pillbtn" id="back" aria-label="Back 10 seconds"><span class="icon" style="--icon:url('../../assets/media/icons/b10.png')"></span></button>
+    <button class="pillbtn pp" id="pp" aria-label="Pause or play"><span class="icon ic-pause" style="--icon:url('../../assets/media/icons/pause.png')"></span><span class="icon ic-play" style="--icon:url('../../assets/media/icons/play.png')"></span></button>
+    <button class="pillbtn" id="fwd" aria-label="Forward 10 seconds"><span class="icon" style="--icon:url('../../assets/media/icons/f10.png')"></span></button>
+  </div>
+</div>
+
+
+<div class="sheet" id="sheet-shop" role="dialog" aria-label="Shop">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="../store/products.html"><span class="icon" style="--icon:url('../../assets/media/icons/products.png')"></span><span class="label">Products</span></a>
+    <a class="option" href="../store/products.html"><span class="icon" style="--icon:url('../../assets/media/icons/services.png')"></span><span class="label">Services</span></a>
+    <a class="option" href="../store/consumables.html"><span class="icon" style="--icon:url('../../assets/media/icons/consumables.png')"></span><span class="label">Consumables</span></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-info" role="dialog" aria-label="Information">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="../information/about.html"><span class="icon" style="--icon:url('../../assets/media/icons/about.png')"></span><span class="label">About</span></a>
+    <a class="option" href="../information/projects.html"><span class="icon" style="--icon:url('../../assets/media/icons/projects.png')"></span><span class="label">Projects</span></a>
+    <a class="option" href="../information/social.html"><span class="icon" style="--icon:url('../../assets/media/icons/social.png')"></span><span class="label">Social Media</span></a>
+    <a class="option" href="../information/contact.html"><span class="icon" style="--icon:url('../../assets/media/icons/contact.png')"></span><span class="label">Contact Us</span></a>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-menu" role="dialog" aria-label="Menu">
+  <button class="grabber" aria-label="Close"><span></span></button>
+  <div class="options">
+    <a class="option" href="music.html"><span class="icon" style="--icon:url('../../assets/media/icons/content.png')"></span><span class="label">Content</span></a>
+    <a class="option" href="../download.html"><span class="icon" style="--icon:url('../../assets/media/icons/download.png')"></span><span class="label">Download Our Application</span></a>
+    <a class="option" href="../settings.html"><span class="icon" style="--icon:url('../../assets/media/icons/settings.png')"></span><span class="label">Settings</span></a>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var items = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+    var content = document.getElementById('content');
+    var overlay = document.getElementById('overlay');
+    var grabbers = document.querySelectorAll('.grabber');
+    var current = document.querySelector('.nav-item.active');
+    var openSheet = null;
+
+    function setActive(el) {
+      items.forEach(function (i) { i.classList.toggle('active', i === el); });
+    }
+
+    function open(name, item) {
+      var sheet = document.getElementById('sheet-' + name);
+      if (!sheet) return;
+      openSheet = sheet;
+      setActive(item);
+      sheet.classList.add('open');
+      overlay.classList.add('show');
+    }
+
+    function close() {
+      if (openSheet) openSheet.classList.remove('open');
+      openSheet = null;
+      overlay.classList.remove('show');
+      setActive(current);
+    }
+
+    items.forEach(function (item) {
+      item.addEventListener('click', function (e) {
+        var name = item.getAttribute('data-sheet');
+        if (name) {
+          open(name, item);
+          return;
+        }
+        if (item === current) {
+          e.preventDefault();
+          content.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+
+    Array.prototype.forEach.call(grabbers, function (g) {
+      g.addEventListener('click', close);
+    });
+    overlay.addEventListener('click', close);
+
+    var audio = new Audio();
+    audio.preload = 'none';
+    var player = document.getElementById('player');
+    var tracks = document.getElementById('tracks');
+    var slider = document.getElementById('slider');
+    var pp = document.getElementById('pp');
+    var currentTrack = null;
+    var dragging = false;
+
+    function syncPlayState() {
+      pp.classList.toggle('paused', audio.paused);
+    }
+
+    audio.addEventListener('play', syncPlayState);
+    audio.addEventListener('pause', syncPlayState);
+    audio.addEventListener('ended', syncPlayState);
+
+    function playTrack(track) {
+      var src = track.getAttribute('data-audio');
+      if (currentTrack !== track) {
+        currentTrack = track;
+        audio.src = src;
+      }
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+      player.classList.add('open');
+      document.getElementById('content').classList.add('has-player');
+    }
+
+    function downloadTrack(track) {
+      var src = track.getAttribute('data-audio');
+      if (!src || src === '#') return;
+      var a = document.createElement('a');
+      a.href = src;
+      a.download = src.split('?')[0].split('/').pop() || 'audio';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    tracks.addEventListener('click', function (e) {
+      var btn = e.target.closest('.pillbtn');
+      if (!btn) return;
+      var track = btn.closest('.track');
+      if (btn.getAttribute('data-action') === 'play') playTrack(track);
+      else if (btn.getAttribute('data-action') === 'download') downloadTrack(track);
+    });
+
+    pp.addEventListener('click', function () {
+      if (audio.paused) {
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        audio.pause();
+      }
+    });
+
+    document.getElementById('back').addEventListener('click', function () {
+      audio.currentTime = Math.max(0, audio.currentTime - 10);
+    });
+
+    document.getElementById('fwd').addEventListener('click', function () {
+      var t = audio.currentTime + 10;
+      if (isFinite(audio.duration)) t = Math.min(audio.duration, t);
+      audio.currentTime = t;
+    });
+
+    function setVolume(clientX) {
+      var rect = slider.getBoundingClientRect();
+      var v = (clientX - rect.left - 13) / (rect.width - 26);
+      v = Math.max(0, Math.min(1, v));
+      slider.style.setProperty('--v', v);
+      slider.setAttribute('aria-valuenow', Math.round(v * 100));
+      audio.volume = v;
+    }
+
+    slider.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      slider.setPointerCapture(e.pointerId);
+      setVolume(e.clientX);
+    });
+    slider.addEventListener('pointermove', function (e) {
+      if (dragging) setVolume(e.clientX);
+    });
+    slider.addEventListener('pointerup', function () { dragging = false; });
+    slider.addEventListener('pointercancel', function () { dragging = false; });
+
+    window.addEventListener('pageshow', close);
+
+    document.addEventListener('touchstart', function () {}, { passive: true });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) {
+      document.addEventListener(e, function (ev) { ev.preventDefault(); });
+    });
+    document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  })();
+</script>
+</body>
+</html>
