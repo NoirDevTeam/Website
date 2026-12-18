@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a29">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<noscript><meta http-equiv="refresh" content="0; url=main/home.html"></noscript>
+<style>
+  :root {
+    --bg: #1e1a29;
+    --accent: #c5b3ff;
+    --text: #f1edff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    outline: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-corner,
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+    -webkit-appearance: none;
+  }
+
+  .app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--safe-top) calc(var(--safe-right) + 24px) var(--safe-bottom) calc(var(--safe-left) + 24px);
+    text-align: center;
+    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+    animation: appIn 0.5s var(--ease) both;
+  }
+
+  .app.leaving {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+
+  .app h3 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .app p {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgba(241, 237, 255, 0.7);
+  }
+
+  .loader {
+    width: 56px;
+    height: 56px;
+    margin-top: 28px;
+  }
+
+  .loader svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .loader path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @keyframes appIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (min-aspect-ratio: 1/1), (min-width: 600px) {
+    html, body { background: #000; }
+    .app { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <h3>Welcome To Noir</h3>
+  <p>Please wait...</p>
+  <div class="loader" aria-hidden="true">
+    <svg viewBox="0 0 48 48">
+      <path id="wave"></path>
+      <path id="track"></path>
+    </svg>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var C = 24;
+    var R = 18;
+    var AMP = 2.2;
+    var WAVES = 9;
+    var FLOW = 0.008;
+    var GAP = 28;
+    var TAPER = 22;
+    var MIN_TRACK = 50;
+    var MAX_TRACK = 240;
+    var A_MIN = -250;
+    var A_MAX = 10;
+    var wave = document.getElementById('wave');
+    var track = document.getElementById('track');
+
+    function rad(d) { return d * Math.PI / 180; }
+    function rand(min, max) { return min + Math.random() * (max - min); }
+
+    function arc(start, span) {
+      var a0 = rad(start);
+      var a1 = rad(start + span);
+      var x0 = C + R * Math.cos(a0);
+      var y0 = C + R * Math.sin(a0);
+      var x1 = C + R * Math.cos(a1);
+      var y1 = C + R * Math.sin(a1);
+      return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + R + ' ' + R + ' 0 ' + (span > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+    }
+
+    function smooth(x) {
+      x = Math.max(0, Math.min(1, x));
+      return x * x * (3 - 2 * x);
+    }
+
+    function wavePath(from, to, time) {
+      var span = to - from;
+      var steps = Math.max(12, Math.round(span / 2.5));
+      var d = '';
+      for (var i = 0; i <= steps; i++) {
+        var deg = from + (span * i) / steps;
+        var env = smooth(Math.min((deg - from) / TAPER, (to - deg) / TAPER));
+        var t = rad(deg);
+        var r = R + AMP * env * Math.sin(WAVES * t - time * FLOW);
+        var x = C + r * Math.cos(t);
+        var y = C + r * Math.sin(t);
+        d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2) + ' ';
+      }
+      return d;
+    }
+
+    function draw(A, B, time) {
+      var span = B - A;
+      if (span > MAX_TRACK) B = A + MAX_TRACK;
+      if (span < MIN_TRACK) B = A + MIN_TRACK;
+      track.setAttribute('d', arc(A, B - A));
+      wave.setAttribute('d', wavePath(B + GAP, A + 360 - GAP, time));
+    }
+
+    var posA = -120;
+    var posB = 40;
+    var targetA = posA;
+    var targetB = posB;
+    var nextA = 0;
+    var nextB = 0;
+    var last = null;
+
+    function pickTargets(now) {
+      if (now >= nextA) {
+        targetA = rand(A_MIN, A_MAX);
+        nextA = now + rand(500, 1400);
+      }
+      if (now >= nextB) {
+        targetB = targetA + rand(MIN_TRACK + 10, MAX_TRACK - 10);
+        nextB = now + rand(500, 1400);
+      }
+    }
+
+    draw(posA, posB, 0);
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      (function tick(now) {
+        if (last === null) last = now;
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        pickTargets(now);
+        var k = 1 - Math.exp(-dt * 2.6);
+        posA += (targetA - posA) * k;
+        posB += (targetB - posB) * k;
+        draw(posA, posB, now);
+        window.requestAnimationFrame(tick);
+      })(performance.now());
+    }
+
+    var icons = ['home', 'search', 'store', 'information', 'menu', 'products', 'services', 'consumables', 'about', 'projects', 'social', 'contact', 'content', 'download', 'settings'];
+    var minimum = new Promise(function (resolve) { setTimeout(resolve, 3000); });
+    var loaded = Promise.all(icons.map(function (name) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = 'assets/media/icons/' + name + '.png';
+      });
+    }));
+    var timeout = new Promise(function (resolve) { setTimeout(resolve, 6000); });
+
+    Promise.all([minimum, Promise.race([loaded, timeout])]).then(function () {
+      document.getElementById('app').classList.add('leaving');
+      setTimeout(function () {
+        window.location.replace('main/home.html');
+      }, 400);
+    });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (e) {
+      document.addEventListener(e, function (ev) { ev.preventDefault(); });
+    });
+    document.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  })();
+</script>
+</body>
+</html>
